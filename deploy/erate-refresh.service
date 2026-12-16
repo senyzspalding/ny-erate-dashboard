@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh NY E-rate data from USAC Open Data
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=__USER__
+WorkingDirectory=__DIR__
+ExecStart=__DIR__/.venv/bin/python __DIR__/erate.py fetch

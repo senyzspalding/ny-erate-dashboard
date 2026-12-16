@@ -1,0 +1,13 @@
+[Unit]
+Description=NY E-rate dashboard (Flask/gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__USER__
+WorkingDirectory=__DIR__
+ExecStart=__DIR__/.venv/bin/gunicorn --bind 127.0.0.1:8470 --workers 2 --timeout 120 app:app
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

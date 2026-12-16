@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NY E-rate Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface-1: #ffffff; --border: #e2e2de;
+  --text-primary: #191919; --text-secondary: #666666; --grid: #ececea;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  --accent: #257de0; --hover: #f0f5fc;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --accent: #338ced; --hover: #1f2a38;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+       background: var(--bg); color: var(--text-primary); }
+header { padding: 16px 24px 8px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+header h1 { font-size: 20px; margin: 0; font-weight: 600; }
+header .sub { color: var(--text-secondary); font-size: 13px; }
+main { padding: 0 24px 32px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; background: var(--surface-1);
+           border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+.filters label { display: flex; flex-direction: column; font-size: 11px; color: var(--text-secondary);
+                 text-transform: uppercase; letter-spacing: .03em; gap: 3px; }
+select, input[type=search], input[type=number], button {
+  font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+input[type=number] { width: 78px; }
+button { cursor: pointer; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; border-right: 1px solid var(--border); }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: var(--accent); color: #fff; }
+.types { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; text-transform: none; letter-spacing: 0;
+         color: var(--text-primary); }
+.ms { position: relative; }
+.ms > button { min-width: 170px; text-align: left; display: flex; justify-content: space-between; gap: 8px; }
+.ms > button::after { content: "▾"; color: var(--text-secondary); }
+.ms .panel { display: none; position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 260px;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.15);
+  padding: 8px; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--text-primary); }
+.ms.open .panel { display: block; }
+.ms .panel input[type=search] { width: 100%; margin-bottom: 6px; }
+.ms .opts { max-height: 300px; overflow: auto; }
+.ms .opts label { display: flex; flex-direction: row; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 4px;
+  font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--text-primary); cursor: pointer; }
+.ms .opts label:hover { background: var(--hover); }
+.ms .acts { display: flex; gap: 6px; justify-content: space-between; border-top: 1px solid var(--border); margin-top: 6px; padding-top: 6px; }
+.ms .acts button { padding: 3px 8px; font-size: 12px; }
+.fyhint { font-size: 11px; text-transform: none; letter-spacing: 0; color: var(--text-secondary); }
+.copy { user-select: none; border: 0; background: none; padding: 0 3px; margin-left: 4px; cursor: pointer; color: var(--text-secondary);
+        font-size: 13px; line-height: 1; vertical-align: 0; border-radius: 4px; }
+.copy:hover { color: var(--accent); background: var(--hover); }
+td, #d_sub, #d_title, dialog td { user-select: text; }
+td.txt.ben { white-space: nowrap; }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text-primary);
+         color: var(--surface-1); padding: 6px 14px; border-radius: 6px; font-size: 13px; opacity: 0;
+         transition: opacity .2s; pointer-events: none; z-index: 100; }
+#toast.show { opacity: 1; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 12px; }
+.chip { background: var(--surface-1); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px;
+        font-size: 12px; cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.kpi .label { font-size: 12px; color: var(--text-secondary); }
+.kpi .value { font-size: 24px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.kpi .note { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+.kpi .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.grid2 { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; margin-bottom: 14px; }
+@media (max-width: 1100px) { .grid2 { grid-template-columns: 1fr; } }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.card h2 { font-size: 14px; margin: 0 0 8px; font-weight: 600; }
+.card h2 .muted { font-weight: 400; color: var(--text-secondary); }
+.chartbox { position: relative; height: 420px; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+                       margin-right: 5px; vertical-align: -1px; background: var(--c); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child, td.txt, th.txt { text-align: left; }
+td.txt { white-space: normal; }
+th { font-size: 12px; color: var(--text-secondary); font-weight: 500; cursor: pointer; user-select: none;
+     position: sticky; top: 0; background: var(--surface-1); }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--hover); }
+tfoot td { font-weight: 600; border-top: 2px solid var(--border); }
+.tablewrap { max-height: 620px; overflow: auto; }
+.bar { height: 6px; background: var(--grid); border-radius: 3px; min-width: 60px; position: relative; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--series-3); }
+dialog { width: min(1100px, 95vw); max-height: 90vh; border: 1px solid var(--border); border-radius: 12px;
+         background: var(--surface-1); color: var(--text-primary); padding: 0; }
+dialog .hd { display: flex; justify-content: space-between; align-items: start; padding: 14px 18px;
+             border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface-1); }
+dialog .bd { padding: 14px 18px; }
+dialog h3 { margin: 16px 0 6px; font-size: 14px; }
+.muted { color: var(--text-secondary); }
+.status-Funded { color: var(--series-3); } .status-Denied { color: #ec4647; } .status-Pending { color: var(--text-secondary); }
+footer { color: var(--text-secondary); font-size: 12px; padding: 0 24px 24px; max-width: 1100px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>New York E-rate</h1>
+  <span class="sub" id="sub">Loading…</span>
+</header>
+<main>
+  <div class="filters">
+    <label title="E-rate funding years run July 1 – June 30. FY2026 = July 1, 2026 – June 30, 2027.">Funding year
+      <span><input type="number" id="fy_from"> – <input type="number" id="fy_to"></span>
+      <span class="fyhint" id="fyhint"></span></label>
+    <label>Category
+      <select id="cat"><option value="">All</option><option>Category 1</option><option>Category 2</option></select></label>
+    <label>ESLN council <div class="ms" id="council" data-all="All councils"></div></label>
+    <label title="Libraries belong to a public library system; school districts and their schools to a BOCES">Library system / BOCES <div class="ms" id="pls" data-all="All"></div></label>
+    <label>County <div class="ms" id="county" data-all="All counties"></div></label>
+    <label>Search entity <input type="search" id="q" placeholder="Name, BEN or city"></label>
+    <label>Billed entity type <span class="types" id="types"></span></label>
+    <label>Group by
+      <span class="seg" id="group">
+        <button data-g="council">Council</button><button data-g="pls">System / BOCES</button>
+        <button data-g="county">County</button><button data-g="type">Entity type</button>
+        <button data-g="entity">Entity</button></span></label>
+    <button id="libs">Libraries only</button>
+    <button id="councils" title="The nine ESLN councils' own E-rate filings (not their regions)">ESLN councils only</button>
+    <button id="reset">Reset</button>
+    <button id="export" class="primary">Export CSV</button>
+  </div>
+  <div class="chips" id="chips"></div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label"><span class="sw" style="background:var(--series-1)"></span>Requested (471)</div>
+      <div class="value" id="k_req">–</div><div class="note" id="k_frn"></div></div>
+    <div class="kpi"><div class="label"><span class="sw" style="background:var(--series-2)"></span>Committed (FCDL)</div>
+      <div class="value" id="k_com">–</div><div class="note" id="k_pend"></div></div>
+    <div class="kpi"><div class="label"><span class="sw" style="background:var(--series-3)"></span>Disbursed (472 + 474)</div>
+      <div class="value" id="k_dis">–</div><div class="note" id="k_pct"></div></div>
+    <div class="kpi"><div class="label">472 BEAR (applicant reimbursed)</div>
+      <div class="value" id="k_472">–</div></div>
+    <div class="kpi"><div class="label">474 SPI (provider discounted bill)</div>
+      <div class="value" id="k_474">–</div></div>
+    <div class="kpi"><div class="label">Form 470s posted</div>
+      <div class="value" id="k_470">–</div><div class="note">competitive bidding filings</div></div>
+    <div class="kpi" title="Requested E-rate share divided by the pre-discount cost of the same funding requests (dollar-weighted)">
+      <div class="label">Average discount</div>
+      <div class="value" id="k_disc">–</div><div class="note" id="k_pre"></div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h2 id="bytitle">By council</h2>
+      <div class="legend"><span style="--c:var(--series-1)">Requested</span><span style="--c:var(--series-2)">Committed</span><span style="--c:var(--series-3)">Disbursed</span></div>
+      <div class="chartbox"><canvas id="bars"></canvas></div></div>
+    <div class="card"><h2>By funding year <span class="muted">— all years, selected range shaded</span></h2>
+      <div class="legend"><span style="--c:var(--series-1)">Requested</span><span style="--c:var(--series-2)">Committed</span><span style="--c:var(--series-3)">Disbursed</span></div>
+      <div class="chartbox"><canvas id="years"></canvas></div></div>
+  </div>
+
+  <div class="card">
+    <h2 id="tabletitle">Detail <span class="muted">— click a row to drill in</span></h2>
+    <div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+  </div>
+</main>
+<footer>
+  <p><b>Funding years.</b> An E-rate funding year runs July 1 through June 30 and is named for the year it
+  starts: FY2026 covers July 1, 2026 – June 30, 2027. Form 470s and 471s for a funding year are filed in the
+  winter and spring before it starts, and invoices (472/474) can keep coming in well after it ends, so the
+  most recent years will show low disbursement until those invoices are filed.</p>
+  <p><b>How the numbers are built.</b> Requested = the FRN amount as originally filed on FCC Form 471.
+  Committed = the amount on funded FRNs after USAC review. Disbursed = approved invoice lines on FCC Form 472 (BEAR)
+  and Form 474 (SPI), counted in the funding year they belong to. Money is attributed to the <i>billed entity</i>
+  (a consortium or library system that files for its members is counted where the consortium is located).
+  Councils are assigned by county (data/county_regions.csv). Libraries go to their public library system as listed in
+  the NYS Library's (NYSED) <a href="https://nysl.nysed.gov/find-your-public-library">Find Your Public Library</a>
+  directory, the official record of membership (plus the RCLS member list); a library's branches follow it, and libraries
+  not in the directory fall back to their county's system. School districts go to their BOCES using NYSED's district list (School Report Card
+  database), and schools follow their district; a BOCES's own filings show under the BOCES. The Big 5 city districts,
+  charter schools and nonpublic schools are not BOCES components and are shown separately.
+  Average discount = requested E-rate share ÷ pre-discount cost of the same funding requests; C1/C2 rates come from
+  each Form 471. Edit data/*.csv and run <code>erate.py remap</code> to change assignments.
+  Sources: USAC Open Data (opendata.usac.org); NYSED School Report Card (data.nysed.gov); NYS Library
+  directory (nysl.nysed.gov, library system membership, retrieved 2026-12-11).</p>
+</footer>
+
+<div id="toast"></div>
+<dialog id="dlg"><div class="hd"><div><div id="d_title" style="font-weight:600;font-size:16px"></div>
+  <div id="d_sub" class="muted"></div></div><button onclick="dlg.close()">Close</button></div>
+  <div class="bd" id="d_body"></div></dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const money = v => {
+  v = v || 0; const a = Math.abs(v);
+  if (a >= 1e9) return "$" + (v / 1e9).toFixed(2) + "B";
+  if (a >= 1e6) return "$" + (v / 1e6).toFixed(1) + "M";
+  if (a >= 1e3) return "$" + (v / 1e3).toFixed(0) + "K";
+  return "$" + v.toFixed(0);
+};
+const full = v => "$" + Math.round(v || 0).toLocaleString();
+const pct = (a, b) => b ? (100 * a / b).toFixed(0) + "%" : "–";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MULTI = ["council", "pls", "county"];
+const pctv = v => v == null ? "–" : (+v).toFixed(0) + "%";
+
+// ── Copy-to-clipboard buttons (BENs, FRNs) ────────────────────────────
+const copyBtn = (v, what = "BEN") => `<button type="button" class="copy" data-copy="${esc(v)}" data-what="${what}" title="Copy ${what}" aria-label="Copy ${what} ${esc(v)}">⧉</button>`;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1400); }
+async function copyText(v) {
+  try { await navigator.clipboard.writeText(v); }
+  catch {                                                         // fallback for non-HTTPS or older browsers
+    const ta = Object.assign(document.createElement("textarea"), {value: v});
+    ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest(".copy"); if (!b) return;
+  e.stopPropagation(); await copyText(b.dataset.copy); toast(`Copied ${b.dataset.what} ${b.dataset.copy}`);
+});
+
+// ── Multi-select dropdown (checkbox list with search) ────────────────
+function msBuild(k, options) {
+  const el = $("#" + k);
+  el.innerHTML = `<button type="button"><span class="lbl"></span></button>
+    <div class="panel">${options.length > 12 ? `<input type="search" placeholder="Filter…">` : ""}
+      <div class="opts">${options.map(o => `<label><input type="checkbox" value="${esc(o)}">${esc(o)}</label>`).join("")}</div>
+      <div class="acts"><button type="button" data-a="clear">Clear</button><button type="button" data-a="done" class="primary">Done</button></div></div>`;
+  const panel = el.querySelector(".panel");
+  el.querySelector(":scope > button").onclick = () => {
+    document.querySelectorAll(".ms.open").forEach(o => o !== el && msClose(o));
+    el.classList.contains("open") ? msClose(el) : (el.classList.add("open"), el.dataset.before = JSON.stringify(state[k]),
+      el.querySelector("input[type=search]")?.focus());
+  };
+  panel.querySelector(".opts").onchange = () => {
+    state[k] = [...panel.querySelectorAll(".opts input:checked")].map(c => c.value); msLabel(k);
+  };
+  panel.querySelector("input[type=search]")?.addEventListener("input", e => {
+    const f = e.target.value.toLowerCase();
+    panel.querySelectorAll(".opts label").forEach(l => l.style.display = l.textContent.toLowerCase().includes(f) ? "" : "none");
+  });
+  panel.querySelector(".acts").onclick = e => {
+    if (e.target.dataset.a === "clear") { state[k] = []; msSync(k); }
+    if (e.target.dataset.a === "done") msClose(el);
+  };
+}
+function msClose(el) {
+  if (!el.classList.contains("open")) return;
+  el.classList.remove("open");
+  if (el.dataset.before !== JSON.stringify(state[el.id])) load();   // only reload if the selection changed
+}
+function msLabel(k) {
+  const el = $("#" + k), v = state[k];
+  el.querySelector(".lbl").textContent = !v.length ? el.dataset.all : v.length === 1 ? v[0] : `${v.length} selected`;
+}
+function msSync(k) {
+  $("#" + k).querySelectorAll(".opts input").forEach(c => c.checked = state[k].includes(c.value));
+  msLabel(k);
+}
+document.addEventListener("click", e => { if (!e.target.closest(".ms")) document.querySelectorAll(".ms.open").forEach(msClose); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".ms.open").forEach(msClose); });
+
+const GROUP_LABEL = {council: "council", pls: "library system / BOCES", county: "county", type: "billed entity type", entity: "entity"};
+
+let META, state = {}, rows = [], sortKey = "requested", sortDir = -1, barChart, yearChart;
+
+// Default view (page load and Reset): Southeastern's own E-rate filings (its BENs, not its region)
+// for the current funding year (July 1 – June 30). A bookmarked URL overrides it.
+const SENYLRC_ORG = "Southeastern New York Library Resources Council";
+function currentFY(d = new Date()) { return d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; }
+function defaults() {
+  const ys = META.years.filter(y => y >= 2017);
+  let fy = currentFY();
+  if (ys.length && !ys.includes(fy)) fy = Math.max(...ys.filter(y => y <= fy), ys[0]);  // fall back to latest year with data
+  const own = META.council_orgs.includes(SENYLRC_ORG);
+  return {fy_from: fy, fy_to: fy, cat: "", council: own ? [] : ["SENYLRC"].filter(c => META.councils.includes(c)),
+          pls: own ? [SENYLRC_ORG] : [], county: [], q: "", types: [], group: own ? "entity" : "pls"};
+}
+function params() {
+  const p = new URLSearchParams();
+  for (const k of ["fy_from", "fy_to", "cat", "q", "group"]) if (state[k]) p.set(k, state[k]);
+  for (const k of MULTI) state[k].forEach(v => p.append(k, v));
+  state.types.forEach(t => p.append("type", t));
+  return p;
+}
+function fyRange(fy) { return `7/1/${fy} – 6/30/${+fy + 1}`; }
+function syncControls() {
+  $("#fyhint").textContent = "FY runs July 1 – June 30";
+  $("#fyhint").title = `FY${state.fy_from}: ${fyRange(state.fy_from)}  ·  FY${state.fy_to}: ${fyRange(state.fy_to)}`;
+  for (const k of ["fy_from", "fy_to", "cat", "q"]) $("#" + k).value = state[k];
+  MULTI.forEach(k => msSync(k));
+  document.querySelectorAll("#types input").forEach(cb => cb.checked = state.types.includes(cb.value));
+  document.querySelectorAll("#group button").forEach(b => b.classList.toggle("on", b.dataset.g === state.group));
+  const chips = [];
+  for (const k of MULTI) state[k].forEach(v => chips.push([k, v]));
+  if (state.q) chips.push(["q", state.q]);
+  state.types.forEach(t => chips.push(["types", t]));
+  $("#chips").innerHTML = chips.map(([k, v]) => `<span class="chip" data-k="${k}" data-v="${esc(v)}">${esc(v)} ✕</span>`).join("");
+  location.hash = params().toString();
+}
+
+async function load() {
+  syncControls();
+  const p = params();
+  const [s, t] = await Promise.all([
+    fetch("api/summary?" + p).then(r => r.json()),
+    fetch("api/trend?" + trendParams(p)).then(r => r.json())]);
+  rows = s.rows;
+  const sum = k => rows.reduce((a, r) => a + (r[k] || 0), 0);
+  const req = sum("requested"), com = sum("committed"), dis = sum("disbursed");
+  $("#k_req").textContent = money(req); $("#k_req").title = full(req);
+  $("#k_frn").textContent = sum("frns").toLocaleString() + " funding requests (FRNs)";
+  $("#k_com").textContent = money(com); $("#k_com").title = full(com);
+  $("#k_pend").textContent = money(sum("pending")) + " still pending review";
+  $("#k_dis").textContent = money(dis); $("#k_dis").title = full(dis);
+  $("#k_pct").textContent = pct(dis, com) + " of committed";
+  $("#k_472").textContent = money(sum("disbursed_472"));
+  $("#k_474").textContent = money(sum("disbursed_474"));
+  $("#k_470").textContent = sum("f470s").toLocaleString();
+  const pre = sum("pre_discount");
+  $("#k_disc").textContent = pre ? pctv(100 * sum("req_disc") / pre) : "–";
+  $("#k_pre").textContent = pre ? money(pre) + " pre-discount cost" : "";
+  drawBars(); drawYears(t.rows); drawTable();
+}
+
+const tooltip = {
+  callbacks: { label: c => ` ${c.dataset.label}: ${full(c.raw)}` },
+  backgroundColor: () => css("--surface-1"), titleColor: () => css("--text-primary"),
+  bodyColor: () => css("--text-primary"), borderColor: () => css("--border"), borderWidth: 1, padding: 10,
+};
+function scales(horizontal) {
+  const money_axis = {grid: {color: css("--grid")}, border: {display: false},
+                      ticks: {color: css("--text-secondary"), callback: v => money(v)}};
+  const cat_axis = {grid: {display: false}, border: {color: css("--border")}, ticks: {color: css("--text-secondary"), autoSkip: false}};
+  return horizontal ? {x: money_axis, y: cat_axis} : {x: cat_axis, y: money_axis};
+}
+function dsets(data) {
+  return [["Requested", "requested", "--series-1"], ["Committed", "committed", "--series-2"], ["Disbursed", "disbursed", "--series-3"]]
+    .map(([label, k, c]) => ({label, data: data.map(r => r[k]), backgroundColor: css(c), borderColor: css(c),
+      borderRadius: 4, borderSkipped: "start", barPercentage: .8, categoryPercentage: .75}));
+}
+// Council rows add up every organization filing in that region. Library-system rows hold the libraries
+// (members, or by county), BOCES rows the BOCES itself plus its component districts and their schools.
+function areaSuffix(r) {
+  if (state.group === "council" && r.grp !== "Unmapped") return " region";
+  return "";
+}
+const orgsText = n => `${(n || 0).toLocaleString()} ${n === 1 ? "organization" : "organizations"}`;
+function labelOf(r) { return state.group === "entity" ? `${r.name || ""} (BEN ${r.ben})` : (r.grp ?? "Unmapped") + areaSuffix(r); }
+
+function drawBars() {
+  const top = [...rows].sort((a, b) => b.requested - a.requested).slice(0, 25);
+  const groupTitle = {pls: "library system or BOCES", council: "ESLN council region"}[state.group] || GROUP_LABEL[state.group];
+  $("#bytitle").innerHTML = `By ${groupTitle}` +
+    (["council", "county"].includes(state.group) ? ` <span class="muted">— totals for every organization filing in the area</span>` : "") +
+    (state.group === "pls" ? ` <span class="muted">— libraries by library system; school districts and schools by BOCES</span>` : "") + (rows.length > 25 ? ` <span class="muted">— top 25 of ${rows.length} by requested</span>` : "");
+  $("#bars").parentElement.style.height = Math.max(260, top.length * 34 + 60) + "px";
+  barChart?.destroy();
+  barChart = new Chart($("#bars"), {
+    type: "bar",
+    data: {labels: top.map(r => {
+      if (state.group !== "entity") { const l = labelOf(r); return [l.length > 52 ? l.slice(0, 50) + "…" : l, orgsText(r.orgs)]; }
+      const n = r.name || ""; return `${n.length > 30 ? n.slice(0, 28) + "…" : n} · ${r.ben}`; }), datasets: dsets(top)},
+    options: {indexAxis: "y", maintainAspectRatio: false, animation: false,
+      plugins: {legend: {display: false}, tooltip: {...tooltip, callbacks: {...tooltip.callbacks, title: i => labelOf(top[i[0].dataIndex])}}},
+      interaction: {mode: "index", axis: "y", intersect: false}, scales: scales(true),
+      onClick: (e, els) => { if (els.length) drill(top[els[0].index]); }}
+  });
+}
+// The year chart always shows every funding year for the current filters, with the selected
+// years shaded, so a single-year view still shows the trend around it.
+function trendParams(p) { const t = new URLSearchParams(p); t.set("fy_from", 2017); t.set("fy_to", 2100); return t; }
+const selectedBand = {
+  id: "selectedBand",
+  beforeDatasetsDraw(chart) {
+    const {ctx, chartArea: a, scales: {x}} = chart, labels = chart.data.labels;
+    const i0 = labels.indexOf("FY" + state.fy_from), i1 = labels.indexOf("FY" + state.fy_to);
+    if (i0 < 0 && i1 < 0) return;
+    const lo = i0 < 0 ? 0 : i0, hi = i1 < 0 ? labels.length - 1 : i1;
+    if (lo === 0 && hi === labels.length - 1) return;               // everything selected: no band
+    const step = labels.length > 1 ? x.getPixelForValue(1) - x.getPixelForValue(0) : a.right - a.left;
+    const left = Math.max(a.left, x.getPixelForValue(lo) - step / 2), right = Math.min(a.right, x.getPixelForValue(hi) + step / 2);
+    ctx.save(); ctx.fillStyle = css("--hover"); ctx.fillRect(left, a.top, right - left, a.bottom - a.top);
+    ctx.fillStyle = css("--text-secondary"); ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("selected", (left + right) / 2, a.top + 12); ctx.restore();
+  }
+};
+function drawYears(data) {
+  yearChart?.destroy();
+  const ds = dsets(data).map(d => ({...d, type: "line", borderWidth: 2, pointRadius: 4, pointHoverRadius: 6,
+                                    pointBackgroundColor: d.borderColor, pointBorderColor: css("--surface-1"), pointBorderWidth: 2, tension: 0}));
+  yearChart = new Chart($("#years"), {
+    type: "line", data: {labels: data.map(r => "FY" + r.fy), datasets: ds}, plugins: [selectedBand],
+    options: {maintainAspectRatio: false, animation: false, interaction: {mode: "index", intersect: false},
+      plugins: {legend: {display: false}, tooltip: {...tooltip, callbacks: {...tooltip.callbacks,
+        title: i => `FY${data[i[0].dataIndex].fy}  (${fyRange(data[i[0].dataIndex].fy)})`}}},
+      scales: {...scales(false), y: {...scales(false).y, beginAtZero: true}}}
+  });
+}
+
+function drawTable() {
+  const ent = state.group === "entity";
+  const cols = ent
+    ? [["ben", "BEN", "txt ben"], ["name", "Entity", "txt"], ["entity_type", "Type", "txt"], ["county", "County", "txt"], ["council", "Council", "txt"], ["pls", "Library system / BOCES", "txt"]]
+    : [["grp", {pls: "Library system / BOCES", council: "ESLN council region"}[state.group] ||
+         GROUP_LABEL[state.group][0].toUpperCase() + GROUP_LABEL[state.group].slice(1), "txt"]];
+  const num = [["requested", "Requested"], ["committed", "Committed"], ["pending", "Pending"], ["disbursed_472", "472 BEAR"],
+               ["disbursed_474", "474 SPI"], ["disbursed", "Disbursed"], ["pctdis", "% of committed"], ["frns", "FRNs"], ["f470s", "470s"]];
+  num.push(["avg_discount", "Avg discount"]);
+  if (ent) num.push(["c1_rate", "C1 rate"], ["c2_rate", "C2 rate"]);
+  if (!ent) num.push(["orgs", "Orgs"]);
+  rows.forEach(r => r.pctdis = r.committed ? r.disbursed / r.committed : 0);
+  const sorted = [...rows].sort((a, b) => {
+    const x = a[sortKey], y = b[sortKey];
+    return (typeof x === "string" || typeof y === "string") ? sortDir * String(x ?? "").localeCompare(String(y ?? "")) : sortDir * ((x || 0) - (y || 0));
+  });
+  const arrow = k => k === sortKey ? (sortDir < 0 ? " ▼" : " ▲") : "";
+  $("#tbl thead").innerHTML = "<tr>" + cols.map(([k, l, c]) => `<th class="${c}" data-k="${k}">${l}${arrow(k)}</th>`).join("") +
+    num.map(([k, l]) => `<th data-k="${k}">${l}${arrow(k)}</th>`).join("") + "</tr>";
+  const shown = sorted.slice(0, 2000);
+  $("#tbl tbody").innerHTML = shown.map((r, i) => "<tr data-i='" + i + "'>" +
+    cols.map(([k, , c]) => k === "grp"
+      ? `<td class="${c}">${esc((r.grp ?? "Unmapped") + areaSuffix(r))}<div class="muted" style="font-size:12px">${orgsText(r.orgs)}</div></td>`
+      : `<td class="${c}">${esc(r[k])}${k === "ben" ? copyBtn(r.ben) : ""}</td>`).join("") +
+    num.map(([k]) => k === "pctdis"
+      ? `<td><div style="display:flex;gap:6px;align-items:center;justify-content:flex-end">${pct(r.disbursed, r.committed)}<div class="bar"><i style="width:${Math.min(100, 100 * r.pctdis)}%"></i></div></div></td>`
+      : ["avg_discount", "c1_rate", "c2_rate"].includes(k)
+      ? `<td title="${k === "avg_discount" ? "dollar-weighted, requested ÷ pre-discount cost" : r.rate_fy ? "Form 471, FY" + r.rate_fy : "USAC entity record (current)"}">${pctv(r[k])}</td>`
+      : `<td title="${["frns","f470s","orgs"].includes(k) ? "" : full(r[k])}">${["frns","f470s","orgs"].includes(k) ? (r[k] || 0).toLocaleString() : money(r[k])}</td>`).join("") + "</tr>").join("");
+  const tot = k => rows.reduce((a, r) => a + (r[k] || 0), 0);
+  $("#tbl tfoot").innerHTML = `<tr><td colspan="${cols.length}">Total (${rows.length.toLocaleString()} rows${rows.length > 2000 ? ", first 2,000 shown — export for all" : ""})</td>` +
+    num.map(([k]) => k === "pctdis" ? `<td>${pct(tot("disbursed"), tot("committed"))}</td>` :
+      k === "avg_discount" ? `<td>${tot("pre_discount") ? pctv(100 * tot("req_disc") / tot("pre_discount")) : "–"}</td>` :
+      ["c1_rate", "c2_rate"].includes(k) ? `<td></td>` :
+      `<td>${["frns","f470s","orgs"].includes(k) ? tot(k).toLocaleString() : money(tot(k))}</td>`).join("") + "</tr>";
+  // A single click drills in. Double/triple-click or drag selects text instead, so values can be copied.
+  let clickTimer;
+  $("#tbl tbody").onclick = e => {
+    if (e.target.closest(".copy")) return;                       // handled by the document-level copy handler
+    clearTimeout(clickTimer);
+    if (e.detail > 1 || String(getSelection()).trim()) return;   // selecting text, don't drill
+    const tr = e.target.closest("tr"); if (!tr) return;
+    clickTimer = setTimeout(() => { if (!String(getSelection()).trim()) drill(shown[+tr.dataset.i]); }, 260);
+  };
+}
+
+function drill(r) {
+  const g = state.group;
+  if (g === "entity") return showEntity(r.ben);
+  if (g === "type") state.types = [r.grp];
+  else state[g] = [r.grp ?? "Unmapped"];
+  // council -> its library systems -> their counties -> individual entities
+  state.group = {council: "pls", pls: "county"}[g] || "entity";
+  load();
+}
+
+// USAC often stores district names in capitals: "HIGHLAND CENTRAL SCHOOL DISTRICT" -> "Highland Central School District"
+const sdName = n => n === n.toUpperCase() ? n.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()) : n;
+
+async function showEntity(ben) {
+  const p = params(); const d = await fetch(`api/entity/${encodeURIComponent(ben)}?` + p).then(r => r.json());
+  const e = d.entity;
+  $("#d_title").textContent = e.name;
+  $("#d_sub").innerHTML = `BEN <b>${esc(e.ben)}</b>${copyBtn(e.ben)} · ${esc(e.entity_type || "")} · ${esc(e.city || "")} · ${esc(e.county)} County · ${esc(e.council)} · ${esc(e.pls)}` +
+    (e.c1_rate != null || e.c2_rate != null ? ` · current discount C1 ${pctv(e.c1_rate)} / C2 ${pctv(e.c2_rate)}` : "") +
+    (e.school_district ? ` · <span title="The school district USAC ties this library to. Its discount sets the library's E-rate discount; the library is not a member of the district or its BOCES.">discount from school district: ${esc(sdName(e.school_district))}${e.school_district_ben ? ` (BEN ${esc(e.school_district_ben)}${copyBtn(e.school_district_ben)})` : ""}</span>` : "") +
+    (e.parent_name ? ` · USAC parent: ${esc(e.parent_name)}${e.parent_ben ? ` (BEN ${esc(e.parent_ben)}${copyBtn(e.parent_ben)})` : ""}` : "");
+  const fr = d.frns.map(f => `<tr><td>${f.funding_year}</td><td>${f.frn}${copyBtn(f.frn, "FRN")}</td><td class="txt">${esc(f.service_type)}</td><td class="txt">${esc(f.spin_name)}</td>
+     <td class="status-${f.status}">${f.status}</td><td>${full(f.pre_discount)}</td><td>${f.dis_pct == null ? "–" : pctv(f.dis_pct <= 1 ? 100 * f.dis_pct : f.dis_pct)}</td><td>${full(f.requested)}</td><td>${full(f.committed)}</td>
+     <td>${full(f.disbursed_472)}</td><td>${full(f.disbursed_474)}</td></tr>`).join("");
+  const f4 = d.f470s.map(f => `<tr><td>${f.funding_year}</td><td>${f.application_number}</td><td>${esc(f.status)}</td><td>${esc(f.certified)}</td>
+     <td class="txt">${f.cat1 ? "C1" : ""} ${f.cat2 ? "C2" : ""}</td></tr>`).join("");
+  const n0 = v => v == null ? "–" : Math.round(v).toLocaleString();
+  const dr = d.discounts.map(a => `<tr><td>${a.funding_year}</td><td>${esc(a.application_number)}</td><td>${esc(a.status || "")}</td>
+     <td>${pctv(a.c1_discount)}</td><td>${pctv(a.c2_discount)}</td><td>${pctv(a.voice_discount)}</td><td>${pctv(a.nslp_pct)}</td>
+     <td>${n0(a.students)}</td><td>${n0(a.nslp_students)}</td><td class="txt">${esc(a.urban || "")}</td></tr>`).join("");
+  const mem = d.members.map(m => `<li>${esc(m.name)} <span class="muted">(${esc(m.entity_type)}, ${esc(m.city)}, BEN ${m.ben})</span></li>`).join("");
+  $("#d_body").innerHTML =
+    `<h3>Funding requests (Form 471) and disbursements (472/474)</h3>` +
+    (fr ? `<div class="tablewrap" style="max-height:380px"><table><thead><tr><th>FY</th><th>FRN</th><th class="txt">Service</th><th class="txt">Provider</th><th>Status</th>
+      <th>Pre-discount</th><th>Discount</th><th>Requested</th><th>Committed</th><th>472 BEAR</th><th>474 SPI</th></tr></thead><tbody>${fr}</tbody></table></div>` : `<p class="muted">None in the selected years.</p>`) +
+    `<h3>Discount rates (Form 471)</h3>` + (dr ? `<table><thead><tr><th>FY</th><th>471 #</th><th>Status</th><th>C1</th><th>C2</th><th>Voice</th>
+      <th>NSLP %</th><th>Students</th><th>NSLP students</th><th class="txt">Urban/rural</th></tr></thead><tbody>${dr}</tbody></table>` : `<p class="muted">No Form 471 in the selected years.</p>`) +
+    `<h3>Form 470s</h3>` + (f4 ? `<table><thead><tr><th>FY</th><th>470 #</th><th>Status</th><th>Certified</th><th class="txt">Categories</th></tr></thead><tbody>${f4}</tbody></table>` : `<p class="muted">None in the selected years.</p>`) +
+    (mem ? `<h3>Member entities (${d.members.length})</h3><ul>${mem}</ul>` : "");
+  $("#dlg").showModal();
+}
+
+async function init() {
+  META = await fetch("api/meta").then(r => r.json());
+  $("#sub").textContent = "USAC Open Data · last refreshed " + (META.last_fetch || "never").replace("T", " ");
+  const opt = (sel, list) => list.forEach(v => sel.insertAdjacentHTML("beforeend", `<option>${esc(v)}</option>`));
+  msBuild("council", META.councils); msBuild("pls", META.systems); msBuild("county", META.counties);
+  $("#types").innerHTML = META.types.map(t => `<label style="flex-direction:row;gap:4px;align-items:center;font-size:13px;text-transform:none;letter-spacing:0;color:var(--text-primary)"><input type="checkbox" value="${esc(t)}">${esc(t)}</label>`).join("");
+  state = defaults();
+  const h = new URLSearchParams(location.hash.slice(1));
+  if ([...h.keys()].length) state = {...state, council: [], pls: [], county: [], types: []};  // a saved link means exactly what it says
+  for (const k of ["fy_from", "fy_to", "cat", "q", "group"]) if (h.get(k)) state[k] = h.get(k);
+  for (const k of MULTI) if (h.getAll(k).length) state[k] = h.getAll(k);
+  if (h.getAll("type").length) state.types = h.getAll("type");
+
+  for (const k of ["fy_from", "fy_to", "cat"]) $("#" + k).onchange = e => { state[k] = e.target.value; load(); };
+  let t; $("#q").oninput = e => { clearTimeout(t); t = setTimeout(() => { state.q = e.target.value; if (state.q) state.group = "entity"; load(); }, 350); };
+  $("#types").onchange = () => { state.types = [...document.querySelectorAll("#types input:checked")].map(c => c.value); load(); };
+  $("#group").onclick = e => { if (e.target.dataset.g) { state.group = e.target.dataset.g; load(); } };
+  $("#libs").onclick = () => { state.types = META.types.filter(t => /library/i.test(t)); load(); };
+  // The councils themselves as organizations: filter to their names in the library-system field,
+  // across all councils, one row per council. Keeps the selected funding years and category,
+  // like "Libraries only".
+  $("#councils").onclick = () => {
+    state = {...state, council: [], county: [], types: [], q: "", pls: [...META.council_orgs], group: "entity"};
+    load();
+  };
+  $("#reset").onclick = () => { state = defaults(); load(); };
+  $("#export").onclick = () => location.href = "export.csv?" + params();
+  $("#chips").onclick = e => { const c = e.target.closest(".chip"); if (!c) return;
+    const k = c.dataset.k;
+    if (k === "types" || MULTI.includes(k)) state[k] = state[k].filter(x => x !== c.dataset.v); else state[k] = "";
+    load(); };
+  $("#tbl thead").onclick = e => { const k = e.target.closest("th")?.dataset.k; if (!k) return;
+    sortDir = k === sortKey ? -sortDir : -1; sortKey = k; drawTable(); };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", load);
+  load();
+}
+init();
+</script>
+</body>
+</html>

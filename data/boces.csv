@@ -1,0 +1,38 @@
+boces_cd,name,nysed_name,usac_name_pattern
+0190,Capital Region BOCES,BOCES ALBANY-SCHOH-SCHENECTADY-SARAT,capital region|capitol region|albany.?schoharie
+0390,Broome-Delaware-Tioga BOCES,BOCES BROOME-DELAWARE-TIOGA,broome|\bbt boces
+0490,Cattaraugus-Allegany-Erie-Wyoming BOCES,BOCES CATTAR-ALLEGANY-ERIE-WYOMING,cattaraugus.?allegany|\bca boces
+0590,Cayuga-Onondaga BOCES,BOCES CAYUGA-ONONDAGA,cayuga.?onondaga
+0990,Champlain Valley Educational Services (CVES),BOCES CLINTON-ESSEX-WARREN-WASHING,champlain valley|\bcves\b|clinton.?essex|\bneric\b
+1290,DCMO BOCES,BOCES DELAW-CHENANGO-MADISON-OTSEGO,del.?chen|dcmo|delaware.?chenango
+1390,Dutchess BOCES,BOCES DUTCHESS,dutchess
+1491,Erie 1 BOCES,BOCES ERIE 1,erie (#)?1\b|erie one
+1492,Erie 2-Chautauqua-Cattaraugus BOCES,BOCES ERIE 2-CHAUTAUQUA-CATTARAUGUS,erie (#)?2\b|chautauqua
+1690,Franklin-Essex-Hamilton BOCES,BOCES FRANKLIN-ESSEX-HAMILTON,franklin.?essex.?hamilton
+1990,Otsego Northern Catskills BOCES,BOCES OTSEGO-DELAW-SCHOHARIE-GREENE,otsego northern catskills|\bonc boces
+2090,Hamilton-Fulton-Montgomery BOCES,BOCES HAMILTON-FULTON-MONTGOMERY,hamilton.?.?fulton|hamltn.?fulton|\bhfm\b
+2190,Herkimer-Fulton-Hamilton-Otsego BOCES,BOCES HERK-FULTON-HAMILTON-OTSEGO,herkimer boces|boces herkimer|herkimer.?fulton
+2290,Jefferson-Lewis BOCES,BOCES JEFFER-LEWIS-HAMIL-HERK-ONEIDA,jefferson.?lewis|jfrsn
+2490,Genesee Valley BOCES,BOCES GENESEE VALLEY,genes+ee valley
+2590,Madison-Oneida BOCES,BOCES MADISON-ONEIDA,madison.?.?.?oneida|moboces
+2691,Monroe One BOCES,BOCES MONROE 1,monroe (#)?1\b|monroe one
+2692,Monroe 2-Orleans BOCES,BOCES MONROE 2-ORLEANS,monroe (#)?2\b
+2890,Nassau BOCES,BOCES NASSAU,nassau
+4190,Oneida-Herkimer-Madison BOCES,BOCES ONEIDA-HERKIMER-MADISON,oneida.?herkimer
+4290,Onondaga-Cortland-Madison BOCES,BOCES ONONDAGA-CORTLAND-MADISON,\bocm\b|onondaga.?cortland|cnyric
+4390,Wayne-Finger Lakes BOCES,BOCES ONTAR-SENEC-YATES-CAYUGA-WAYNE,wayne.?finger|\bwfl\b|ontario.?seneca
+4490,Orange-Ulster BOCES,BOCES ORANGE-ULSTER,orange.?ulster|ouboces|boces goshen
+4590,Orleans-Niagara BOCES,BOCES ORLEANS-NIAGARA,orleans.?niagara
+4690,CiTi BOCES (Oswego County),BOCES OSWEGO,oswego|\bciti\b
+4890,Putnam-Northern Westchester BOCES,BOCES PUTNAM-NORTHERN WESTCHESTER,putnam
+4990,Questar III BOCES,BOCES QUESTAR III (R-C-G),questar
+5090,Rockland BOCES,BOCES ROCKLAND,rockland
+5190,St. Lawrence-Lewis BOCES,BOCES ST LAWRENCE-LEWIS,st\.? ?lawrence|saint lawrence
+5590,Greater Southern Tier BOCES,BOCES SCHUY-STEUB-CHEM-TIOGA-ALLEG,\bgst\b|greater southern tier|sscta|steuben.?allegany|schuyler
+5891,Eastern Suffolk BOCES,BOCES EASTERN SUFFOLK (SUFFOLK I),eastern suffolk
+5893,Western Suffolk BOCES,BOCES WESTERN SUFFOLK (SUFFOLK 3),western suffolk
+5990,Sullivan BOCES,BOCES SULLIVAN,sullivan
+6190,Tompkins-Seneca-Tioga BOCES,BOCES TOMPKINS-SENECA-TIOGA,tompkins|\btst\b
+6290,Ulster BOCES,BOCES ULSTER,ulster
+6490,WSWHE BOCES,BOCES WASHING-SARA-WAR-HAMLTN-ESSEX,wswhe|washington.?saratoga|washing.?sara
+6690,Southern Westchester BOCES,BOCES SOUTHERN WESTCHESTER,south(ern)? westchester|lhric|lower hudson

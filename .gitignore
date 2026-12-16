@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.sqlite
+*.sqlite-journal
+check_county_mismatches.csv
+refresh.log
+STATUS.md

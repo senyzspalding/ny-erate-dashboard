@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly refresh of NY E-rate data (Sunday 3:17 AM)
+
+[Timer]
+OnCalendar=Sun *-*-* 03:17:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
