@@ -3,6 +3,7 @@
 
   python3 app.py                    # http://0.0.0.0:8470
   ERATE_PORT=9000 python3 app.py
+  ERATE_DEFAULT_ORG="<library system or council name>" python3 app.py   # default view = its own filings
 """
 import csv
 import io
@@ -103,7 +104,7 @@ def rollup(group_expr):
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", default_org=os.environ.get("ERATE_DEFAULT_ORG", ""))
 
 
 @app.route("/api/meta")

@@ -275,17 +275,19 @@ const GROUP_LABEL = {council: "council", pls: "library system / BOCES", county: 
 
 let META, state = {}, rows = [], sortKey = "requested", sortDir = -1, barChart, yearChart;
 
-// Default view (page load and Reset): Southeastern's own E-rate filings (its BENs, not its region)
-// for the current funding year (July 1 – June 30). A bookmarked URL overrides it.
-const SENYLRC_ORG = "Southeastern New York Library Resources Council";
+// Default view (page load and Reset): every council for the current funding year (July 1 – June 30),
+// grouped by council. If the server sets ERATE_DEFAULT_ORG (a name from the library-system field, such as
+// a council's own name), the default is that organization's own filings, grouped by entity instead.
+// A bookmarked URL overrides it.
+const DEFAULT_ORG = {{ default_org | tojson }};
 function currentFY(d = new Date()) { return d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; }
 function defaults() {
   const ys = META.years.filter(y => y >= 2017);
   let fy = currentFY();
   if (ys.length && !ys.includes(fy)) fy = Math.max(...ys.filter(y => y <= fy), ys[0]);  // fall back to latest year with data
-  const own = META.council_orgs.includes(SENYLRC_ORG);
-  return {fy_from: fy, fy_to: fy, cat: "", council: own ? [] : ["SENYLRC"].filter(c => META.councils.includes(c)),
-          pls: own ? [SENYLRC_ORG] : [], county: [], q: "", types: [], group: own ? "entity" : "pls"};
+  const own = !!DEFAULT_ORG && META.systems.includes(DEFAULT_ORG);
+  return {fy_from: fy, fy_to: fy, cat: "", council: [], pls: own ? [DEFAULT_ORG] : [],
+          county: [], q: "", types: [], group: own ? "entity" : "council"};
 }
 function params() {
   const p = new URLSearchParams();

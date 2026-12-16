@@ -7,9 +7,9 @@ Form 470 (competitive bidding) filings are counted alongside.
 
 ![Statewide overview by ESLN council region](docs/screenshots/overview.png)
 
-| Libraries by public library system | SENYLRC libraries by entity |
+| Libraries by public library system | Libraries by entity |
 |---|---|
-| ![Libraries by library system](docs/screenshots/library-systems.png) | ![SENYLRC libraries by entity](docs/screenshots/entities.png) |
+| ![Libraries by library system](docs/screenshots/library-systems.png) | ![Libraries by entity](docs/screenshots/entities.png) |
 
 ## Install (Ubuntu)
 
@@ -64,7 +64,7 @@ such as a BOCES or a library system filing for members is counted where the cons
 1. `data/ben_overrides.csv` — per-entity fix (wins over everything)
 2. `data/esln_councils.csv` — the nine ESLN councils' own BENs. Councils are independent, not
    members of a public library system, so in the library-system breakdown each shows under its own
-   full name (e.g. "Southeastern New York Library Resources Council").
+   full name.
    `data/special_libraries.csv` — museum, research, medical, state and tribal libraries that file
    for E-rate. They're council members but not public library system members, so they show under
    "Independent (special library)". Add or remove BENs here.
@@ -110,6 +110,8 @@ its ZIP, what it was moved to, and how much it has requested. Pin any wrong move
 - **Libraries only** limits to Library and Library System billed entities.
 - Click a row or bar to drill: council → library systems → counties → entities → entity detail
   (every FRN with requested/committed/472/474, its 470s, and USAC member entities).
+- The default view is every council for the current funding year. Set `ERATE_DEFAULT_ORG` (Environment= in
+  `erate-dashboard.service`) to a library system or council name to open on that organization's own filings instead.
 - Filter state is in the URL hash, so a view can be bookmarked or shared.
 - **Export CSV** downloads the current table.
 
